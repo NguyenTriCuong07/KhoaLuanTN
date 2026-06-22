@@ -1,0 +1,481 @@
+// DBML for dbdiagram.io
+// TVU Sportify - He thong quan ly nha thi dau va dat san the thao
+// Cap nhat theo backend hien tai: NestJS + Mongoose + MongoDB
+// Ghi chu: MongoDB ObjectId duoc bieu dien bang varchar(24) de dbdiagram ve ERD.
+
+Project TVU_Sportify {
+  database_type: "MongoDB"
+  Note: '''
+    TVU Sportify la he thong quan ly nha thi dau va dat san the thao Dai hoc Tra Vinh.
+    Backend su dung NestJS, Mongoose va MongoDB.
+
+    DBML nay mo phong cac MongoDB collection thanh cac bang ERD.
+    Mot so mang/subdocument duoc tach thanh bang phu de ERD de doc hon:
+    - facilities.childFacilityIds -> facility_children
+    - contact_requests.attachments -> contact_attachments
+
+    Mot so truong nhu news_articles.category va bookings.promoCode dang luu theo text/code trong schema hien tai.
+    Cac Ref tu nhung truong nay la quan he logic de phuc vu ve so do, khong phai ObjectId bat buoc trong MongoDB.
+  '''
+}
+
+// =========================
+// ENUMS
+// =========================
+
+Enum user_role {
+  admin
+  manager
+  requester
+}
+
+Enum facility_status {
+  active
+  maintenance
+  inactive
+}
+
+Enum booking_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+Enum payment_status {
+  unpaid
+  pending
+  paid
+  failed
+}
+
+Enum maintenance_status {
+  scheduled
+  in_progress
+  done
+}
+
+Enum voucher_status {
+  active
+  inactive
+  expired
+}
+
+Enum contact_status {
+  new
+  processing
+  responded
+  completed
+}
+
+Enum news_category_status {
+  active
+  hidden
+}
+
+Enum news_status {
+  draft
+  published
+  hidden
+}
+
+// =========================
+// AUTH / USERS
+// Collection: users
+// =========================
+
+Table users {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  username varchar [not null, unique, note: "Ten dang nhap duy nhat"]
+  passwordHash varchar [not null, note: "Mat khau da bam bang bcrypt"]
+  role user_role [not null, default: 'requester', note: "Vai tro phan quyen: admin, manager, requester"]
+  isActive boolean [not null, default: true, note: "Trang thai tai khoan; false la bi khoa/ngung hoat dong"]
+  createdAt datetime [note: "Tu timestamps cua Mongoose"]
+  updatedAt datetime [note: "Tu timestamps cua Mongoose"]
+
+  indexes {
+    username [unique]
+    role
+    isActive
+  }
+
+  Note: '''
+    Collection users luu tai khoan he thong.
+    Admin quan tri toan bo, manager xu ly van hanh, requester la nguoi dat san.
+    Password khong luu plain text ma luu passwordHash.
+  '''
+}
+
+// =========================
+// FACILITIES
+// Collection: facilities
+// =========================
+
+Table facilities {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  name varchar [not null, note: "Ten san/khu vuc"]
+  zone varchar [not null, note: "Khu vuc vi tri cua san"]
+  address varchar [note: "Dia chi/vi tri chi tiet"]
+  type varchar [not null, note: "Loai san: bong da, cau long, pickleball, bong chuyen..."]
+  capacity int [default: 0, note: "Suc chua/so nguoi phu hop"]
+  pricePerHour decimal [default: 0, note: "Don gia theo gio"]
+  imageUrl text [note: "Ma anh co san hoac data URL anh upload"]
+  status facility_status [not null, default: 'active', note: "active/maintenance/inactive"]
+  courtType varchar [note: "Loai san chi tiet: 5, 7, badminton-child, pickleball-child..."]
+  parentFacilityId varchar(24) [note: "San cha neu day la san con"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    name
+    zone
+    type
+    status
+    parentFacilityId
+  }
+
+  Note: '''
+    Collection facilities quan ly tai nguyen san the thao.
+    Moi san co gia, suc chua, trang thai va co the co quan he cha/con.
+    He thong dung quan he cha/con de kiem tra xung dot khi san lon gom nhieu san nho.
+  '''
+}
+
+Table facility_children {
+  parentFacilityId varchar(24) [not null, note: "Facility cha"]
+  childFacilityId varchar(24) [not null, note: "Facility con thuoc facility cha"]
+
+  indexes {
+    (parentFacilityId, childFacilityId) [pk]
+    childFacilityId
+  }
+
+  Note: '''
+    Bang mo ta mang facilities.childFacilityIds.
+    Trong MongoDB day la mang ObjectId nam trong document facilities, khong phai collection rieng.
+    Tach ra trong DBML de ve duoc quan he nhieu-nhieu/cha-con tren ERD.
+  '''
+}
+
+// =========================
+// BOOKINGS / PAYMENTS
+// Collection: bookings
+// =========================
+
+Table bookings {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  facilityId varchar(24) [not null, note: "San duoc dat"]
+  requesterName varchar [not null, note: "Ho ten nguoi dat"]
+  purpose varchar [not null, note: "Muc dich su dung: tap luyen, su kien, giao huu..."]
+  courtName varchar [note: "Ten san hien thi tai thoi diem dat"]
+  requestType varchar [note: "Loai yeu cau: San trong, San cap..."]
+  phone varchar [note: "So dien thoai nguoi dat"]
+  email varchar [note: "Email nguoi dat"]
+  paymentMethod varchar [note: "bank_transfer, direct hoac gia tri tu form"]
+  paymentStatus payment_status [not null, default: 'unpaid', note: "Trang thai thanh toan"]
+  paymentCode varchar [note: "Ma chuyen khoan TVUxxxxxxxx"]
+  paymentAmount decimal [note: "So tien can chuyen/dat coc"]
+  paidAmount decimal [note: "So tien he thong ghi nhan da thanh toan"]
+  paidAt datetime [note: "Thoi diem xac nhan thanh toan"]
+  paymentTransactionId varchar [note: "Ma giao dich tu SePay/ngan hang"]
+  paymentNote text [note: "Ghi chu thanh toan/noi dung giao dich"]
+  promoCode varchar [note: "Ma voucher neu co"]
+  startTime datetime [not null, note: "Thoi gian bat dau su dung san"]
+  endTime datetime [not null, note: "Thoi gian ket thuc su dung san"]
+  status booking_status [not null, default: 'pending', note: "Trang thai phieu dat"]
+  notes text [note: "Ghi chu cua nguoi dat hoac can bo quan ly"]
+  createdBy varchar(24) [note: "User tao phieu neu dat khi da dang nhap"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    facilityId
+    createdBy
+    status
+    paymentStatus
+    paymentCode
+    promoCode
+    startTime
+    endTime
+    (facilityId, startTime, endTime)
+  }
+
+  Note: '''
+    Collection bookings luu phieu dat san.
+    He thong kiem tra xung dot booking theo facilityId, startTime, endTime va cac san lien quan.
+    Neu thanh toan chuyen khoan, booking co paymentCode va paymentAmount de doi soat qua SePay.
+  '''
+}
+
+// Bang mo ta logic thanh toan duoc tach ra tu cac truong payment* trong bookings.
+// He thong hien tai KHONG co collection rieng nay; day la bang mo ta de ERD/bai bao cao ro hon.
+Table booking_payments {
+  bookingId varchar(24) [pk, note: "Bang logic mo ta cum truong payment* trong bookings"]
+  paymentMethod varchar
+  paymentStatus payment_status
+  paymentCode varchar
+  paymentAmount decimal
+  paidAmount decimal
+  paidAt datetime
+  paymentTransactionId varchar
+  paymentNote text
+
+  Note: '''
+    Bang mo ta logic thanh toan cua booking.
+    Trong MongoDB cac truong nay nam truc tiep trong collection bookings, khong tach collection.
+    Dung bang nay khi can trinh bay ERD chi tiet ve nghiep vu thanh toan.
+  '''
+}
+
+// =========================
+// MAINTENANCE
+// Collection: maintenance
+// =========================
+
+Table maintenance {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  facilityId varchar(24) [not null, note: "San duoc lap lich bao tri"]
+  title varchar [not null, note: "Tieu de lich bao tri"]
+  startTime datetime [not null, note: "Thoi gian bat dau bao tri"]
+  endTime datetime [not null, note: "Thoi gian ket thuc bao tri"]
+  status maintenance_status [not null, default: 'scheduled', note: "scheduled/in_progress/done"]
+  notes text [note: "Ghi chu bao tri"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    facilityId
+    status
+    startTime
+    endTime
+    (facilityId, startTime, endTime)
+  }
+
+  Note: '''
+    Collection maintenance luu lich bao tri san.
+    Cac lich scheduled hoac in_progress duoc xem nhu khoang thoi gian khong kha dung de dat san.
+  '''
+}
+
+// =========================
+// REVENUE
+// Collection: revenue
+// =========================
+
+Table revenue {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  category varchar [not null, note: "Danh muc doanh thu"]
+  amount decimal [not null, note: "So tien phat sinh"]
+  occurredAt datetime [not null, note: "Ngay/thoi diem phat sinh"]
+  note text [note: "Ghi chu doanh thu"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    category
+    occurredAt
+  }
+
+  Note: '''
+    Collection revenue luu cac ban ghi doanh thu/thu nhap.
+    Dashboard va bao cao co the tong hop theo category, thang hoac khoang ngay.
+  '''
+}
+
+// =========================
+// VOUCHERS
+// Collection: vouchers
+// =========================
+
+Table vouchers {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  code varchar [not null, unique, note: "Ma giam gia, uppercase va duy nhat"]
+  discountPercent int [not null, note: "Phan tram giam, tu 0 den 100"]
+  startDate datetime [not null, note: "Ngay bat dau hieu luc"]
+  endDate datetime [not null, note: "Ngay ket thuc hieu luc"]
+  status voucher_status [not null, default: 'active', note: "active/inactive/expired"]
+  usageLimit int [default: 0, note: "Gioi han su dung; 0 co the hieu la khong gioi han"]
+  usedCount int [default: 0, note: "So lan da su dung"]
+  note text [note: "Ghi chu voucher"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    code [unique]
+    status
+    (startDate, endDate)
+  }
+
+  Note: '''
+    Collection vouchers quan ly ma giam gia.
+    Khi dat san, bookings.promoCode luu code cua voucher neu nguoi dung ap dung.
+  '''
+}
+
+// =========================
+// CONTACT REQUESTS
+// Collection: contact_requests
+// =========================
+
+Table contact_requests {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  requestCode varchar [not null, unique, note: "Ma yeu cau lien he duy nhat"]
+  fullName varchar [not null, note: "Ho ten nguoi gui lien he"]
+  createdBy varchar [note: "User id dang chuoi neu nguoi gui da dang nhap"]
+  createdByUsername varchar [note: "Username nguoi gui neu co"]
+  identityCode varchar [note: "MSSV/CCCD/ma dinh danh neu co"]
+  email varchar [not null, note: "Email nguoi gui"]
+  phone varchar [not null, note: "So dien thoai nguoi gui"]
+  unit varchar [note: "Don vi/lop/khoa/phong ban"]
+  subject varchar [not null, note: "Chu de lien he"]
+  requestType varchar [not null, note: "Loai yeu cau"]
+  detail text [not null, note: "Noi dung chi tiet"]
+  acceptedTerms boolean [not null, default: true, note: "Nguoi gui dong y dieu khoan"]
+  status contact_status [not null, default: 'new', note: "new/processing/responded/completed"]
+  response text [note: "Noi dung phan hoi cua can bo"]
+  handledBy varchar [note: "Nguoi/can bo xu ly"]
+  confirmationEmailSent boolean [default: false, note: "Danh dau da gui email xac nhan hay chua"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    requestCode [unique]
+    status
+    phone
+    email
+    createdByUsername
+  }
+
+  Note: '''
+    Collection contact_requests luu yeu cau lien he/ho tro.
+    attachments la mang subdocument nam trong contact_requests, duoc mo phong bang contact_attachments trong DBML.
+  '''
+}
+
+Table contact_attachments {
+  _id varchar(24) [pk, note: "Conceptual id for ERD only; embedded subdocument in MongoDB has _id false"]
+  contactRequestId varchar(24) [not null, note: "Contact request so huu attachment"]
+  name varchar [not null, note: "Ten tep"]
+  type varchar [note: "MIME type neu co"]
+  size int [note: "Dung luong tep"]
+  dataUrl text [note: "Noi dung tep dang data URL"]
+
+  indexes {
+    contactRequestId
+  }
+
+  Note: '''
+    Bang phu mo ta contact_requests.attachments.
+    Trong MongoDB attachment duoc nhung truc tiep vao contact_requests va khong co _id rieng.
+  '''
+}
+
+// =========================
+// NEWS
+// Collections: news_categories, news_articles
+// =========================
+
+Table news_categories {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  name varchar [not null, unique, note: "Ten danh muc tin tuc"]
+  slug varchar [not null, unique, note: "Slug danh muc"]
+  description text [note: "Mo ta danh muc"]
+  status news_category_status [not null, default: 'active', note: "active/hidden"]
+  sortOrder int [default: 0, note: "Thu tu hien thi"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    name [unique]
+    slug [unique]
+    (status, sortOrder, name)
+  }
+
+  Note: '''
+    Collection news_categories quan ly danh muc tin tuc.
+    Service tu khoi tao mot so danh muc mac dinh nhu Thong bao, Su kien, Lich thi dau, Bao tri, Quy dinh su dung.
+  '''
+}
+
+Table news_articles {
+  _id varchar(24) [pk, note: "MongoDB ObjectId"]
+  title varchar [not null, note: "Tieu de bai viet"]
+  slug varchar [not null, unique, note: "Slug bai viet, dung cho route /tin-tuc/:identifier"]
+  category varchar [not null, note: "Ten danh muc theo schema hien tai, khong phai ObjectId"]
+  summary text [not null, note: "Tom tat bai viet"]
+  content text [not null, note: "Noi dung bai viet"]
+  imageUrl text [note: "Anh dai dien hoac data URL"]
+  imageType varchar [default: 'schedule', note: "Loai anh minh hoa mac dinh"]
+  status news_status [not null, default: 'draft', note: "draft/published/hidden"]
+  featured boolean [default: false, note: "Tin noi bat"]
+  important boolean [default: false, note: "Tin quan trong"]
+  publishedAt datetime [note: "Ngay gio xuat ban"]
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    slug [unique]
+    (status, publishedAt, createdAt)
+    (category, status)
+    (featured, status)
+  }
+
+  Note: '''
+    Collection news_articles luu bai viet tin tuc.
+    API public chi tra ve bai viet co status = published.
+    Trang chi tiet tin tuc tim bai theo slug hoac ObjectId.
+  '''
+}
+
+// =========================
+// TABLE GROUPS
+// =========================
+
+TableGroup "Tai khoan va phan quyen" {
+  users
+}
+
+TableGroup "San va lich van hanh" {
+  facilities
+  facility_children
+  bookings
+  booking_payments
+  maintenance
+}
+
+TableGroup "Tai chinh va khuyen mai" {
+  revenue
+  vouchers
+}
+
+TableGroup "Lien he ho tro" {
+  contact_requests
+  contact_attachments
+}
+
+TableGroup "Tin tuc" {
+  news_categories
+  news_articles
+}
+
+// =========================
+// RELATIONSHIPS
+// =========================
+
+Ref: facilities.parentFacilityId > facilities._id
+Ref: facility_children.parentFacilityId > facilities._id
+Ref: facility_children.childFacilityId > facilities._id
+
+Ref: bookings.facilityId > facilities._id
+Ref: bookings.createdBy > users._id
+Ref: booking_payments.bookingId - bookings._id
+
+Ref: maintenance.facilityId > facilities._id
+
+Ref: contact_attachments.contactRequestId > contact_requests._id
+
+// Quan he logic: news_articles.category luu ten danh muc, khong luu ObjectId.
+Ref: news_articles.category > news_categories.name
+
+// Quan he logic: bookings.promoCode luu ma voucher neu co.
+Ref: bookings.promoCode > vouchers.code

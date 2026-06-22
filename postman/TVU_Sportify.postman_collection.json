@@ -1,0 +1,1000 @@
+{
+  "info": {
+    "_postman_id": "6f7bd8d7-c423-4a4e-91cb-143c4c6d3be6",
+    "name": "TVU Sportify API",
+    "description": "Bo collection dung de kiem thu API backend TVU Sportify bang Postman. Import kem environment `TVU Sportify Local`, chay `Auth / Login admin` truoc de lay token, sau do kiem thu cac API public va API noi bo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response time is acceptable', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin123",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "facilityId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paymentCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "voucherCode",
+      "value": "TVU10",
+      "type": "string"
+    },
+    {
+      "key": "requestCode",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Bang 4.2 - Kiem thu chuc nang",
+      "description": "Nhom request duoc sap xep theo Bang 4.2 Ket qua kiem thu chuc nang. Cac endpoint trong nhom nay dung route thuc te cua backend TVU Sportify.",
+      "item": [
+        {
+          "name": "01 Dang nhap - POST /api/auth/login",
+          "description": "Kiem tra chuc nang dang nhap. Request gui username/password admin, ket qua mong doi la HTTP 201 va response co `accessToken`. Token duoc luu vao bien Postman de cac API noi bo su dung.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Dang nhap thanh cong', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('accessToken');",
+                  "  pm.environment.set('accessToken', json.accessToken);",
+                  "  pm.collectionVariables.set('accessToken', json.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Lay thong tin nguoi dung hien tai - GET /api/auth/me",
+          "description": "Kiem tra API lay thong tin tai khoan dang dang nhap. Request can Bearer token da lay tu buoc dang nhap.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Lay duoc thong tin user', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('username');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Xem danh sach san cong khai - GET /api/public/facilities",
+          "description": "Kiem tra API public lay danh sach san. Request khong can token. Neu co du lieu, request se luu `facilityId` cua san dau tien.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/facilities"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Lay duoc danh sach san public', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array');",
+                  "  if (json.length > 0) {",
+                  "    pm.environment.set('facilityId', json[0]._id || json[0].id);",
+                  "    pm.collectionVariables.set('facilityId', json[0]._id || json[0].id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Xem timeline lich san - GET /api/public/bookings/timeline",
+          "description": "Kiem tra API timeline lich san cong khai theo ngay. Endpoint thuc te la `/api/public/bookings/timeline` voi query `date`.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/bookings/timeline?date=2026-07-02"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Lay duoc timeline lich san', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Tao phieu dat san - POST /api/public/bookings",
+          "description": "Kiem tra API public tao phieu dat san. Request dung `facilityId` da luu, tao booking thanh toan chuyen khoan de backend sinh `paymentCode` cho cac buoc tra cuu thanh toan/webhook.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"facilityId\": \"{{facilityId}}\",\n  \"requesterName\": \"Nguyen Van B\",\n  \"purpose\": \"Tap luyen\",\n  \"courtName\": \"San test Postman\",\n  \"requestType\": \"Dat san\",\n  \"phone\": \"0900000002\",\n  \"email\": \"nguyenvanb@example.com\",\n  \"paymentMethod\": \"bank_transfer\",\n  \"startTime\": \"2026-07-02T08:00:00.000Z\",\n  \"endTime\": \"2026-07-02T10:00:00.000Z\",\n  \"notes\": \"Tao tu Bang 4.2 Postman\\nThanh tien: 180000\"\n}"
+            },
+            "url": "{{baseUrl}}/public/bookings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Tao duoc phieu dat san', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const json = pm.response.json();",
+                  "  const bookingId = json._id || json.id;",
+                  "  pm.expect(bookingId).to.be.ok;",
+                  "  pm.environment.set('bookingId', bookingId);",
+                  "  pm.collectionVariables.set('bookingId', bookingId);",
+                  "  if (json.paymentCode) {",
+                  "    pm.environment.set('paymentCode', json.paymentCode);",
+                  "    pm.collectionVariables.set('paymentCode', json.paymentCode);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Duyet phieu dat san - PATCH /api/bookings/:id/status",
+          "description": "Kiem tra API duyet phieu dat san. Trong bang co the ghi `/api/bookings//approve`, route thuc te cua backend la `PATCH /api/bookings/{{bookingId}}/status` voi body `status: approved`.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"notes\": \"Da duyet theo Bang 4.2\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Duyet phieu thanh cong', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Tao lich bao tri - POST /api/maintenance",
+          "description": "Kiem tra API tao lich bao tri cho san. Request can Bearer token admin/manager va `facilityId` da luu.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"facilityId\": \"{{facilityId}}\",\n  \"title\": \"Bao tri theo Bang 4.2\",\n  \"startTime\": \"2026-07-04T08:00:00.000Z\",\n  \"endTime\": \"2026-07-04T10:00:00.000Z\",\n  \"notes\": \"Tao tu Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/maintenance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Tao lich bao tri thanh cong', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Kiem tra voucher - GET /api/public/vouchers/validate",
+          "description": "Kiem tra ma voucher. Route thuc te la `GET /api/public/vouchers/validate?code={{voucherCode}}`; neu chua co ma `TVU10`, hay chay request tao voucher trong nhom Admin - Other Modules truoc.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/vouchers/validate?code={{voucherCode}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Goi duoc API validate voucher', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Tra cuu thanh toan - GET /api/public/bookings/:id/payment",
+          "description": "Kiem tra API tra cuu thong tin thanh toan public. Route thuc te la `/api/public/bookings/{{bookingId}}/payment?phone=...`.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/bookings/{{bookingId}}/payment?phone=0900000002"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Tra cuu duoc thong tin thanh toan', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  if (json.paymentCode) {",
+                  "    pm.environment.set('paymentCode', json.paymentCode);",
+                  "    pm.collectionVariables.set('paymentCode', json.paymentCode);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Nhan webhook SePay - POST /api/webhooks/sepay",
+          "description": "Kiem tra API webhook SePay. Trong bang co the ghi `/api/payments/sepay/webhook`, route thuc te la `/api/webhooks/sepay`. Payload mau dung `paymentCode` cua booking chuyen khoan vua tao.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"SPM-POSTMAN-001\",\n  \"paymentCode\": \"{{paymentCode}}\",\n  \"content\": \"Thanh toan {{paymentCode}}\",\n  \"transferAmount\": 999999\n}"
+            },
+            "url": "{{baseUrl}}/webhooks/sepay"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Webhook SePay duoc xu ly', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Xem danh sach tin tuc - GET /api/public/news",
+          "description": "Kiem tra API public lay danh sach tin tuc. Request khong can token.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/news"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Lay duoc danh sach tin tuc', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Gui yeu cau lien he - POST /api/public/contact-requests",
+          "description": "Kiem tra API public gui yeu cau lien he. Route thuc te la `/api/public/contact-requests`, khong phai `/api/public/contacts`.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van A\",\n  \"identityCode\": \"SV001\",\n  \"email\": \"nguyenvana@example.com\",\n  \"phone\": \"0900000001\",\n  \"unit\": \"Khoa CNTT\",\n  \"subject\": \"Can ho tro dat san\",\n  \"requestType\": \"Khac\",\n  \"detail\": \"Toi muon hoi ve lich san trong trong tuan nay.\",\n  \"attachments\": [],\n  \"acceptedTerms\": true\n}"
+            },
+            "url": "{{baseUrl}}/public/contact-requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dat - Gui duoc yeu cau lien he', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  const json = pm.response.json();",
+                  "  if (json.requestCode) {",
+                  "    pm.environment.set('requestCode', json.requestCode);",
+                  "    pm.collectionVariables.set('requestCode', json.requestCode);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Smoke",
+      "description": "Nhom kiem tra nhanh trang thai backend. Dung de xac nhan server NestJS dang chay, prefix `/api` dung va endpoint health phan hoi binh thuong.",
+      "item": [
+        {
+          "name": "GET /api",
+          "description": "Kiem tra endpoint goc cua backend sau global prefix `/api`. Neu request tra 200 thi backend dang phan hoi dung cong va dung prefix.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /health",
+          "description": "Kiem tra suc khoe cua backend thong qua `/api/health`. Request nay nen tra 200 de xac nhan ung dung dang san sang nhan request.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Nhom kiem thu dang nhap, sinh JWT, lay thong tin nguoi dung hien tai va truong hop sai mat khau.",
+      "item": [
+        {
+          "name": "Login admin",
+          "description": "Dang nhap bang tai khoan admin mac dinh. Khi thanh cong, test script tu dong luu `accessToken` vao environment va collection variable de cac API noi bo su dung Bearer token.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login success', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('accessToken');",
+                  "  pm.environment.set('accessToken', json.accessToken);",
+                  "  pm.collectionVariables.set('accessToken', json.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get me",
+          "description": "Goi API lay thong tin nguoi dung hien tai bang Bearer token da luu sau khi dang nhap. Dung de xac nhan token hop le va guard JWT hoat dong dung.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authenticated', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('username');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject wrong password",
+          "description": "Kiem tra truong hop dang nhap sai mat khau. Ket qua mong doi la HTTP 401 Unauthorized, giup xac nhan backend khong chap nhan thong tin dang nhap khong hop le.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"wrong-password\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Public API",
+      "description": "Nhom API cong khai cho nguoi dung chua dang nhap. Cac request trong nhom nay khong can Bearer token.",
+      "item": [
+        {
+          "name": "List public facilities",
+          "description": "Lay danh sach san cong khai, mac dinh uu tien san co trang thai active. Neu co du lieu, test script luu `facilityId` dau tien de dung cho request kiem tra lich va tao booking.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/facilities"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns facility list', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array');",
+                  "  if (json.length > 0) {",
+                  "    pm.environment.set('facilityId', json[0]._id || json[0].id);",
+                  "    pm.collectionVariables.set('facilityId', json[0]._id || json[0].id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check public booking availability",
+          "description": "Kiem tra khung gio cua mot san con trong hay da bi trung lich. Request su dung `facilityId`, `startTime` va `endTime` de backend doi chieu booking/bao tri.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/bookings/availability?facilityId={{facilityId}}&startTime=2026-07-01T08:00:00.000Z&endTime=2026-07-01T10:00:00.000Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "bookings",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "facilityId",
+                  "value": "{{facilityId}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "2026-07-01T08:00:00.000Z"
+                },
+                {
+                  "key": "endTime",
+                  "value": "2026-07-01T10:00:00.000Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create public contact request",
+          "description": "Tao yeu cau lien he/ho tro tu nguoi dung public. Request kiem tra validate form lien he, dieu khoan chap nhan va kha nang sinh ma yeu cau `requestCode`.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van A\",\n  \"identityCode\": \"SV001\",\n  \"email\": \"nguyenvana@example.com\",\n  \"phone\": \"0900000001\",\n  \"unit\": \"Khoa CNTT\",\n  \"subject\": \"Can ho tro dat san\",\n  \"requestType\": \"Khac\",\n  \"detail\": \"Toi muon hoi ve lich san trong trong tuan nay.\",\n  \"attachments\": [],\n  \"acceptedTerms\": true\n}"
+            },
+            "url": "{{baseUrl}}/public/contact-requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Contact request created', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  const json = pm.response.json();",
+                  "  if (json.requestCode) pm.environment.set('requestCode', json.requestCode);",
+                  "  if (json.requestCode) pm.collectionVariables.set('requestCode', json.requestCode);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List public news",
+          "description": "Lay danh sach tin tuc cong khai. Dung de kiem tra API tin tuc public chi tra ve cac bai viet hop le cho nguoi dung xem.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/news"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Facilities",
+      "description": "Nhom API quan tri san the thao. Can dang nhap va co Bearer token cua admin hoac manager, rieng mot so thao tac xoa chi danh cho admin.",
+      "item": [
+        {
+          "name": "List facilities",
+          "description": "Lay danh sach san trong khu quan tri. Co the dung de kiem tra token noi bo va lay `facilityId` co san trong database.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/facilities"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorized list', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array');",
+                  "  if (json.length > 0) pm.environment.set('facilityId', json[0]._id || json[0].id);",
+                  "  if (json.length > 0) pm.collectionVariables.set('facilityId', json[0]._id || json[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create facility",
+          "description": "Tao mot san mau de phuc vu cac ca test tiep theo. Khi tao thanh cong, script luu `facilityId` de tao booking, maintenance va kiem tra availability.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"San test Postman\",\n  \"zone\": \"Khu A\",\n  \"address\": \"TVU\",\n  \"type\": \"badminton\",\n  \"capacity\": 20,\n  \"pricePerHour\": 80000,\n  \"imageUrl\": \"postman-test\",\n  \"status\": \"active\",\n  \"courtType\": \"indoor\"\n}"
+            },
+            "url": "{{baseUrl}}/facilities"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Facility created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const json = pm.response.json();",
+                  "  pm.environment.set('facilityId', json._id || json.id);",
+                  "  pm.collectionVariables.set('facilityId', json._id || json.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update facility",
+          "description": "Cap nhat thong tin san da luu trong `facilityId`, vi du gia theo gio va trang thai. Dung de kiem tra API PATCH va validation du lieu cap nhat.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pricePerHour\": 90000,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/facilities/{{facilityId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Facility updated', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin - Bookings",
+      "description": "Nhom API quan tri phieu dat san. Can Bearer token de tao, xem danh sach va cap nhat trang thai booking.",
+      "item": [
+        {
+          "name": "Create booking",
+          "description": "Tao phieu dat san mau voi `facilityId` hien co. Khi thanh cong, script luu `bookingId` de request duyet lich su dung tiep.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"facilityId\": \"{{facilityId}}\",\n  \"requesterName\": \"Nguyen Van B\",\n  \"purpose\": \"Tap luyen\",\n  \"courtName\": \"San test Postman\",\n  \"requestType\": \"Dat san\",\n  \"phone\": \"0900000002\",\n  \"email\": \"nguyenvanb@example.com\",\n  \"paymentMethod\": \"cash\",\n  \"startTime\": \"2026-07-02T08:00:00.000Z\",\n  \"endTime\": \"2026-07-02T10:00:00.000Z\",\n  \"notes\": \"Tao tu Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Booking created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const json = pm.response.json();",
+                  "  pm.environment.set('bookingId', json._id || json.id);",
+                  "  pm.collectionVariables.set('bookingId', json._id || json.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List bookings",
+          "description": "Lay danh sach booking trong khu quan tri. Dung de kiem tra quyen admin/manager va doi chieu booking vua tao.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Approve booking",
+          "description": "Cap nhat trang thai booking thanh `approved` bang `bookingId`. Dung de kiem tra quy trinh duyet lich va endpoint cap nhat status.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"notes\": \"Da duyet bang Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status updated', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin - Other Modules",
+      "description": "Nhom API quan tri cac module con lai: voucher, bao tri, doanh thu va tong hop doanh thu.",
+      "item": [
+        {
+          "name": "Create voucher",
+          "description": "Tao ma giam gia mau bang bien `voucherCode`. Dung de kiem tra quan ly voucher va du lieu ngay hieu luc, phan tram giam, gioi han su dung.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{voucherCode}}\",\n  \"discountPercent\": 10,\n  \"startDate\": \"2026-06-01T00:00:00.000Z\",\n  \"endDate\": \"2026-12-31T23:59:59.000Z\",\n  \"status\": \"active\",\n  \"usageLimit\": 100,\n  \"note\": \"Ma test Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/vouchers"
+          }
+        },
+        {
+          "name": "Validate voucher",
+          "description": "Kiem tra API public xac thuc ma voucher. Request khong can token va dung `voucherCode` de xem ma co hop le, con han va kha dung hay khong.",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/public/vouchers/validate?code={{voucherCode}}"
+          }
+        },
+        {
+          "name": "Create maintenance",
+          "description": "Tao lich bao tri cho san trong `facilityId`. Dung de kiem tra module bao tri va tao du lieu de doi chieu voi logic khong cho dat trung lich bao tri.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"facilityId\": \"{{facilityId}}\",\n  \"title\": \"Bao tri dinh ky\",\n  \"startTime\": \"2026-07-03T08:00:00.000Z\",\n  \"endTime\": \"2026-07-03T11:00:00.000Z\",\n  \"notes\": \"Tao tu Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/maintenance"
+          }
+        },
+        {
+          "name": "Create revenue",
+          "description": "Tao ban ghi doanh thu mau. Dung de kiem tra API revenue va tao du lieu cho request tong hop doanh thu.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Dat san\",\n  \"amount\": 180000,\n  \"occurredAt\": \"2026-07-02T10:00:00.000Z\",\n  \"note\": \"Doanh thu test Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/revenue"
+          }
+        },
+        {
+          "name": "Revenue summary",
+          "description": "Lay du lieu tong hop doanh thu. Dung de kiem tra API bao cao/doanh thu sau khi co ban ghi revenue hoac booking thanh cong.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/revenue/summary"
+          }
+        }
+      ]
+    }
+  ]
+}
